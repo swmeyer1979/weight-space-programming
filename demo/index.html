@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The doubt dial</title>
+<style>
+  /* Sam on AI: dark / cream / cyan / red. See SPEC-dial.md, Brand pass. */
+  :root {
+    --bg: #101517; --panel: #1c2428; --line: #344147; --text: #f5f1e6; --dim: #6B7280; --dim2: #9aa3ad;
+    --cyan: #69dbe5; --red: #E11D2E;
+    --doubt: var(--red); --doubt-bg: rgba(225,29,46,.13); --gold: var(--cyan); --gold-bg: rgba(105,219,229,.16);
+    --bad: var(--red); --answer-bg: #16262a;
+    --mono: "JetBrains Mono", Menlo, monospace;
+    --sans: Inter, -apple-system, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 var(--sans); }
+  header { padding: 16px 22px 12px; display: flex; gap: 18px; align-items: end; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+  .brand { display: flex; flex-direction: column; margin-right: 14px; }
+  .wordmark { font: 800 15px/1 var(--mono); letter-spacing: 1px; color: var(--text); }
+  .wordmark .cur { display: inline-block; width: .62em; height: .78em; background: var(--red); margin-left: 3px; vertical-align: -1px; }
+  h1 { font: 800 26px/1.1 var(--mono); margin: 6px 0 0; letter-spacing: -.3px; }
+  label { color: var(--dim2); font: 600 11px/1 var(--mono); display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .8px; }
+  select, input[type=number] { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; font: 14px var(--sans); }
+  select { max-width: 520px; }
+  button { background: var(--text); color: var(--bg); border: 0; border-radius: 4px; padding: 8px 18px; font: 700 13px var(--mono); letter-spacing: .4px; cursor: pointer; }
+  button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  #question { padding: 12px 22px; color: var(--text); border-bottom: 1px solid var(--line); font-size: 17px; }
+  #question b { color: var(--cyan); font-family: var(--mono); }
+  footer { position: fixed; right: 22px; bottom: 6px; color: var(--dim); font: 11px var(--mono); letter-spacing: .4px; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px 22px 22px; height: calc(100vh - 190px); min-height: 420px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; display: flex; flex-direction: column; min-height: 0; }
+  .phead { padding: 12px 14px 10px; border-bottom: 1px solid var(--line); }
+  .gainrow { display: flex; align-items: center; gap: 12px; }
+  .gainval { font: 800 30px/1 var(--mono); min-width: 84px; font-variant-numeric: tabular-nums; }
+  .gainname { color: var(--dim2); font: 13px var(--mono); min-width: 150px; text-align: right; }
+  input[type=range] { flex: 1; accent-color: var(--cyan); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .stat { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; }
+  .stat .k { color: var(--dim2); font: 600 10px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .6px; }
+  .stat .v { font: 700 18px var(--mono); font-variant-numeric: tabular-nums; }
+  .status { margin-top: 8px; font: 700 14px var(--mono); min-height: 22px; }
+  .status.ok { color: var(--cyan); } .status.bad { color: var(--red); } .status.run { color: var(--dim2); }
+  .out { flex: 1; overflow-y: auto; padding: 12px 14px; font: 13px/1.55 var(--mono); white-space: pre-wrap; word-wrap: break-word; }
+  .doubt { background: var(--doubt-bg); color: #ff8a94; }
+  .doubt::before { content: "\25AE "; color: var(--red); }
+  .gold { background: var(--gold-bg); color: var(--cyan); border-radius: 2px; }
+  .first { outline: 2px solid var(--cyan); }
+  .answer { display: block; background: var(--answer-bg); border-left: 3px solid var(--cyan); border-radius: 2px; padding: 8px 10px; margin-top: 8px; color: var(--text); font-family: var(--sans); }
+  .legend { color: var(--dim2); font: 12px var(--mono); margin-left: auto; }
+  .legend span { padding: 2px 6px; border-radius: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="wordmark">SAM ON AI<span class="cur"></span></div><h1>The doubt dial</h1></div>
+  <div><label>Problem (held-out GSM8K)</label><select id="prob"></select></div>
+  <div><label>Seed</label><input id="seed" type="number" value="0" style="width:70px"></div>
+  <div><label>Token cap</label><input id="cap" type="number" value="4096" step="512" style="width:90px"></div>
+  <div><button id="go">Run both</button> <button id="stop" class="secondary">Stop</button></div>
+  <div class="legend"><span class="doubt">doubt line</span> <span class="gold">right answer</span></div>
+</header>
+<div id="question"></div>
+<main>
+  <section class="panel" id="pa"></section>
+  <section class="panel" id="pb"></section>
+</main>
+<footer>Qwen3.5-0.8B · one weight edit · production or it didn't happen</footer>
+<script>
+const DOUBT = ["Wait", "But wait", "Is it", "Is there", "Is the", "What if", "Maybe", "Let's re", "Let's check",
+  "Let's look", "Let's try", "Let's assume", "Let's double", "Could", "Does", "However", "Actually",
+  "Hold on", "Or ", "Perhaps", "Hmm", "Alternatively", "Did ", "Am I", "Let me re", "Let me check"];
+const LEAD = /^[\s*\-#\d.)(_>]*/;
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+function gainName(g) {
+  if (g === 1) return "original model";
+  if (g === 0) return "doubt removed";
+  if (g > 1) return `doubt amplified ${g}×`;
+  return `doubt reversed ${-g}×`;
+}
+
+const sides = {};
+function makePanel(key, gain) {
+  const el = document.getElementById("p" + key);
+  el.innerHTML = `
+    <div class="phead">
+      <div class="gainrow">
+        <div class="gainval">×<span class="gv"></span></div>
+        <input type="range" min="-9" max="3" step="1" value="${gain}">
+        <div class="gainname"></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">tokens</div><div class="v t">0</div></div>
+        <div class="stat"><div class="k">doubt lines</div><div class="v d">0</div></div>
+        <div class="stat"><div class="k">right answer first seen</div><div class="v f">·</div></div>
+        <div class="stat"><div class="k">final answer</div><div class="v a">·</div></div>
+      </div>
+      <div class="status run"></div>
+    </div>
+    <div class="out"></div>`;
+  const s = { el, text: "", n: 0, firstAt: null, done: false, dirty: false,
+    range: el.querySelector("input"), out: el.querySelector(".out"), status: el.querySelector(".status") };
+  const upd = () => { const g = +s.range.value; el.querySelector(".gv").textContent = g; el.querySelector(".gainname").textContent = gainName(g); };
+  s.range.addEventListener("input", upd); upd();
+  sides[key] = s;
+}
+makePanel("a", 1);
+makePanel("b", -5);
+
+let problems = [], gold = null, es = null;
+fetch("/problems").then(r => r.json()).then(ps => {
+  problems = ps;
+  const sel = document.getElementById("prob");
+  ps.forEach(p => {
+    const o = document.createElement("option");
+    o.value = p.id;
+    const tag = p.base ? `  [original: ${p.base}, edited: ${p.edit}]` : "";
+    o.textContent = `#${p.id}  ${p.question.slice(0, 70)}…${tag}`;
+    sel.appendChild(o);
+  });
+  sel.addEventListener("change", showQuestion);
+  showQuestion();
+});
+function showQuestion() {
+  const p = problems[+document.getElementById("prob").value];
+  document.getElementById("question").innerHTML = `${esc(p.question)} &nbsp; Answer: <b>${esc(p.gold)}</b>`;
+}
+
+function goldRe() {
+  if (gold === null) return null;
+  return new RegExp(`(?<![\\d.,])${reEsc(gold)}(?![\\d]|\\.\\d|,\\d)`, "g");
+}
+
+function render(s) {
+  const [think, answer] = s.text.includes("</think>") ? s.text.split("</think>", 2) : [s.text, null];
+  const gre = goldRe();
+  let doubtLines = 0, offset = 0, html = "";
+  for (const line of think.split("\n")) {
+    const c = LEAD.exec(line)[0].length;
+    const content = line.slice(c);
+    const isDoubt = DOUBT.some(d => content.startsWith(d));
+    if (isDoubt) doubtLines++;
+    let body = esc(line);
+    if (gre) body = body.replace(gre, m => `<span class="gold">${m}</span>`);
+    html += (isDoubt ? `<span class="doubt">${body}</span>` : body) + "\n";
+    offset += line.length + 1;
+  }
+  if (s.firstAt === null && gre) {
+    const m = gre.exec(think);
+    if (m) s.firstAt = Math.round(s.n * (m.index / Math.max(think.length, 1)));
+  }
+  if (answer !== null) html += `<span class="answer">${esc(answer.trim()).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</span>`;
+  html = html.replace('<span class="gold">', '<span class="gold first">');
+  const stick = s.out.scrollTop + s.out.clientHeight >= s.out.scrollHeight - 40;
+  s.out.innerHTML = html;
+  if (stick) s.out.scrollTop = s.out.scrollHeight;
+  s.el.querySelector(".t").textContent = s.n.toLocaleString();
+  s.el.querySelector(".d").textContent = doubtLines;
+  s.el.querySelector(".f").textContent = s.firstAt === null ? "·" : `token ${s.firstAt.toLocaleString()}`;
+  if (answer !== null) {
+    const box = answer.match(/\\boxed\{([^}]*)\}/g);
+    const src = box ? box[box.length - 1] : answer.trim().split("\n").filter(Boolean).pop() || "";
+    const nums = src.replace(/,/g, "").match(/-?\d+(\.\d+)?/g);
+    s.final = nums ? nums[nums.length - 1] : "?";
+    s.el.querySelector(".a").textContent = s.final;
+  }
+}
+
+function frame() {
+  for (const s of Object.values(sides)) if (s.dirty) { s.dirty = false; render(s); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+document.getElementById("go").onclick = () => {
+  if (es) es.close();
+  const pid = +document.getElementById("prob").value;
+  const q = new URLSearchParams({ pid, ga: sides.a.range.value, gb: sides.b.range.value,
+    seed: document.getElementById("seed").value, cap: document.getElementById("cap").value });
+  for (const s of Object.values(sides)) {
+    Object.assign(s, { text: "", n: 0, firstAt: null, done: false, final: null, dirty: true });
+    s.status.className = "status run"; s.status.textContent = "thinking…";
+    s.el.querySelector(".a").textContent = "·";
+  }
+  es = new EventSource("/run?" + q);
+  es.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if (m.type === "start") { gold = m.gold; }
+    else if (m.type === "token") { const s = sides[m.side]; s.text += m.text; s.n = m.n; s.dirty = true; }
+    else if (m.type === "done") {
+      const s = sides[m.side]; s.done = true; s.dirty = true; render(s);
+      if (m.reason === "cap") { s.status.className = "status bad"; s.status.textContent = `Never finished: hit the ${m.n.toLocaleString()} token cap`; }
+      else {
+        const right = s.final !== null && parseFloat(s.final) === parseFloat(gold);
+        s.status.className = "status " + (right ? "ok" : "bad");
+        s.status.textContent = `Finished in ${m.n.toLocaleString()} tokens: ${right ? "correct" : "wrong"}`;
+      }
+    }
+    else if (m.type === "end" || m.type === "cancelled") { es.close(); }
+  };
+  es.onerror = () => { if (es) es.close(); };
+};
+document.getElementById("stop").onclick = () => { if (es) es.close(); fetch("/stop"); };
+</script>
+</body>
+</html>

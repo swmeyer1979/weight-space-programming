@@ -1,0 +1,9 @@
+mlx==0.32.5
+mlx-lm==0.32.2
+numpy==2.5.5
+pandas==3.1.2
+pyarrow==26.0.1
+pillow==13.0.0
+transformers==5.27.0
+torch==2.10.0
+MinAtar==1.0.15

@@ -1,0 +1,2 @@
+batch 0: {'seconds': 150.3, 'gen_tokens': 88965, 'tps': 591.9}
+{'n': 32, 'accuracy': 0.53125, 'hit_limit_rate': 0.34375, 'closed_thinking_rate': 0.6875, 'mean_tokens': 2780.15625, 'split': 'train', 'subset_seed': 1, 'gen_seed': 0, 'cap': 4096, 'edit': 'edits/cand_s10.npz', 'thinking': True, 'seconds': 150.3, 'tps': 591.9, 'peak_gb': 4.13}

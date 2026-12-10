@@ -1,0 +1,5 @@
+batch 0: {'seconds': 150.1, 'gen_tokens': 91851, 'tps': 611.8}
+batch 1: {'seconds': 169.8, 'gen_tokens': 93814, 'tps': 552.5}
+batch 2: {'seconds': 266.1, 'gen_tokens': 93158, 'tps': 350.0}
+batch 3: {'seconds': 101.9, 'gen_tokens': 16384, 'tps': 160.8}
+{'n': 100, 'accuracy': 0.51, 'hit_limit_rate': 0.44, 'closed_thinking_rate': 0.59, 'mean_tokens': 2952.07, 'split': 'test', 'subset_seed': 0, 'gen_seed': 0, 'cap': 4096, 'edit': 'edits/final_v1.npz', 'thinking': True, 'seconds': 687.9, 'tps': 429.1, 'peak_gb': 4.17}

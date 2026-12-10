@@ -1,0 +1,5 @@
+batch 0: {'seconds': 206.0, 'gen_tokens': 101395, 'tps': 492.2}
+batch 1: {'seconds': 756.3, 'gen_tokens': 101867, 'tps': 134.7}
+batch 2: {'seconds': 545.4, 'gen_tokens': 109629, 'tps': 201.0}
+batch 3: {'seconds': 46.7, 'gen_tokens': 11969, 'tps': 256.2}
+{'n': 100, 'accuracy': 0.43, 'hit_limit_rate': 0.54, 'closed_thinking_rate': 0.51, 'mean_tokens': 3248.6, 'split': 'test', 'subset_seed': 0, 'gen_seed': 0, 'cap': 4096, 'edit': 'edits/dial_s3.npz', 'thinking': True, 'seconds': 1554.4, 'tps': 209.0, 'peak_gb': 5.0}

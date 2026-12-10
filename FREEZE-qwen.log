@@ -1,0 +1,11 @@
+pass 1 | base | 32 train problems (subset seed 1) | cap 4096 | hit_limit 0.875 acc 0.094
+analysis | forward passes over the 32 pass-1 transcripts, no generation | contrast doubt vs other line openers
+pass 2 | cand_A (L17,18 k64 scale1) | same 32 train | hit_limit 0.719 acc 0.250
+pass 3 | cand_C (L17,18 k64 scale3) | same 32 train | hit_limit 0.406 acc 0.531
+teacher-forced check on 8 pass-1 transcripts for cand A,B,C (no generation)
+note: answer extractor fixed after pass 1 (bold/last-line rule); base pass 1 rescored acc 0.125
+pass 4 | cand_s6 (L17,18 k64 scale6) | same 32 train | hit_limit 0.344 acc 0.562
+pass 5 | cand_s10 (L17,18 k64 scale10) | same 32 train | hit_limit 0.344 acc 0.531
+FROZEN 2026-12-09T23:12:16Z | edits/final_v1.npz = cand_s6 | direction from residual after layer 18, FFN layers 17+18, 64 columns each, scale 6, 131072 weights | practice generation passes used: 5 (1 base + 4 edits), 32 train problems each | held-out test started after this hash, no held-out output read yet | sha256=99d30b05248ea4aeefa755b6cdf6834608127f71f951823f83fefcc1d18e44f4
+held-out 2026-12-09T23:46:20Z | 100 GSM8K test problems, subset seed 0, cap 4096 | base acc 0.130 hit_limit 0.870 | edited (final_v1) acc 0.510 hit_limit 0.440 | side check (thinking off) SKIPPED at user request, so damage outside thinking mode is unmeasured
+dial sweep complete 2026-12-10T00:59:45Z | results/dial_summary.json

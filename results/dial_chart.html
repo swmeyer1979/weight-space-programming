@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The doubt dial: results</title>
+<style>
+  /* Sam on AI brand. Marks validated with the dataviz script on #101517. */
+  :root {
+    --surface: #101517; --text: #f5f1e6; --text2: #9aa3ad; --grid: #344147;
+    --c-correct: #2fa8b4; --c-wrong: #E11D2E; --c-spiral: #b98a2c;
+    --mono: "JetBrains Mono", Menlo, monospace; --sans: Inter, -apple-system, Helvetica, Arial, sans-serif;
+  }
+  body { margin: 0; background: var(--surface); color: var(--text); font: 15px/1.45 var(--sans); }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 28px 24px 40px; }
+  .wordmark { font: 800 14px/1 var(--mono); letter-spacing: 1px; margin-bottom: 14px; }
+  .wordmark .cur { display: inline-block; width: .62em; height: .78em; background: var(--c-wrong); margin-left: 3px; vertical-align: -1px; }
+  h1 { font: 800 24px/1.2 var(--mono); margin: 0 0 6px; letter-spacing: -.3px; }
+  .sub { color: var(--text2); margin: 0 0 18px; }
+  .legend { display: flex; gap: 18px; margin-bottom: 8px; font-size: 13px; color: var(--text); }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  svg text { fill: var(--text); font: 12px var(--mono); }
+  svg .axis { fill: var(--text2); }
+  #tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--text); border: 1px solid var(--grid);
+    border-radius: 4px; padding: 8px 10px; font-size: 13px; display: none; }
+  table { border-collapse: collapse; margin-top: 22px; width: 100%; font-variant-numeric: tabular-nums; font-size: 13px; }
+  th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--grid); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text2); font-weight: 600; }
+  .note { color: var(--text2); font-size: 12px; margin-top: 12px; }
+  .sig { color: var(--text2); font: 11px var(--mono); margin-top: 18px; letter-spacing: .4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="wordmark">SAM ON AI<span class="cur"></span></div>
+  <h1>What happens to a small model's math when you turn its doubt up or down</h1>
+  <p class="sub">Qwen3.5-0.8B, thinking mode, 100 held-out GSM8K problems per setting, 4,096 token cap. One weight edit, 131,072 weights; only its strength changes.</p>
+  <div class="legend">
+    <span><i style="background:var(--c-correct)"></i>Correct</span>
+    <span><i style="background:var(--c-wrong)"></i>Finished, wrong answer</span>
+    <span><i style="background:var(--c-spiral)"></i>Never finished (hit the cap)</span>
+  </div>
+  <svg id="chart" viewBox="0 0 860 404" width="100%" role="img" aria-label="Stacked bars of outcomes by doubt gain"></svg>
+  <div id="tip"></div>
+  <table id="tbl"></table>
+  <p class="note">Doubt gain scales how hard 128 feed-forward neurons push along the model's "doubt" direction: ×1 is the original model, ×0 removes the push, negative values reverse it. Each share comes from one sample per problem, so a 95% interval is roughly ±10 points.</p>
+  <p class="sig">Production or it didn't happen.</p>
+</div>
+<script>
+const DATA = [{"gain": 2, "n": 100, "correct": 3, "confident_wrong": 1, "spiral": 96, "accuracy": 0.03, "mean_tokens": 4005, "doubt_lines_per_1k": 17.66, "spiral_knew_answer": 58, "spiral_checked": 88}, {"gain": 1, "n": 100, "correct": 13, "confident_wrong": 0, "spiral": 87, "accuracy": 0.13, "mean_tokens": 3793, "doubt_lines_per_1k": 13.33, "spiral_knew_answer": 50, "spiral_checked": 79}, {"gain": 0, "n": 100, "correct": 20, "confident_wrong": 1, "spiral": 79, "accuracy": 0.2, "mean_tokens": 3690, "doubt_lines_per_1k": 9.61, "spiral_knew_answer": 49, "spiral_checked": 71}, {"gain": -2, "n": 100, "correct": 43, "confident_wrong": 3, "spiral": 54, "accuracy": 0.43, "mean_tokens": 3249, "doubt_lines_per_1k": 4.72, "spiral_knew_answer": 31, "spiral_checked": 50}, {"gain": -5, "n": 100, "correct": 51, "confident_wrong": 5, "spiral": 44, "accuracy": 0.51, "mean_tokens": 2952, "doubt_lines_per_1k": 2.39, "spiral_knew_answer": 28, "spiral_checked": 40}, {"gain": -9, "n": 100, "correct": 54, "confident_wrong": 6, "spiral": 40, "accuracy": 0.54, "mean_tokens": 2982, "doubt_lines_per_1k": 1.62, "spiral_knew_answer": 25, "spiral_checked": 37}];
+const SERIES = [["correct", "Correct", "--c-correct"], ["confident_wrong", "Finished, wrong", "--c-wrong"], ["spiral", "Never finished", "--c-spiral"]];
+const gname = g => g === 1 ? "original" : g === 0 ? "removed" : g > 1 ? `${g}× doubt` : `reversed ${-g}×`;
+const svg = document.getElementById("chart"), tip = document.getElementById("tip");
+const W = 860, H = 404, L = 48, R = 12, T = 12, B = 78, pw = W - L - R, ph = H - T - B;
+const ns = "http://www.w3.org/2000/svg";
+const el = (n, a) => { const e = document.createElementNS(ns, n); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+for (let v = 0; v <= 100; v += 25) {
+  const y = T + ph - ph * v / 100;
+  el("line", { x1: L, x2: W - R, y1: y, y2: y, stroke: "var(--grid)", "stroke-width": 1 });
+  el("text", { x: L - 8, y: y + 4, "text-anchor": "end", class: "axis" }).textContent = v + "%";
+}
+const slot = pw / DATA.length, bw = Math.min(70, slot * 0.56);
+DATA.forEach((d, i) => {
+  const x = L + slot * i + (slot - bw) / 2;
+  let acc = 0;
+  SERIES.forEach(([k, label, c], si) => {
+    const v = 100 * d[k] / d.n;
+    if (v <= 0) return;
+    const y0 = T + ph - ph * (acc + v) / 100, h = ph * v / 100 - (si < SERIES.length - 1 && acc + v < 100 ? 2 : 0);
+    acc += v;
+    const r = el("rect", { x, y: y0, width: bw, height: Math.max(h, 0.5), fill: `var(${c})`, rx: (si === 0 || acc >= 99.99) ? 4 : 0 });
+    if (h >= 18) {
+      const t = el("text", { x: x + bw / 2, y: y0 + h / 2 + 4, "text-anchor": "middle", style: "fill:#fff;font-weight:600" });
+      t.textContent = Math.round(v) + "%";
+    }
+    const hit = el("rect", { x: x - 6, y: y0, width: bw + 12, height: Math.max(h, 8), fill: "transparent" });
+    hit.addEventListener("mousemove", e => {
+      tip.style.display = "block"; tip.style.left = e.clientX + 14 + "px"; tip.style.top = e.clientY + 10 + "px";
+      tip.innerHTML = `<b>Doubt ×${d.gain}</b> (${gname(d.gain)})<br>${label}: ${d[k]} of ${d.n}<br>Mean length: ${d.mean_tokens.toLocaleString()} tokens`;
+    });
+    hit.addEventListener("mouseleave", () => tip.style.display = "none");
+  });
+  el("text", { x: x + bw / 2, y: T + ph + 20, "text-anchor": "middle" }).textContent = "×" + d.gain;
+  el("text", { x: x + bw / 2, y: T + ph + 36, "text-anchor": "middle", class: "axis" }).textContent = gname(d.gain);
+});
+el("text", { x: L + pw / 2, y: H - 2, "text-anchor": "middle", class: "axis" }).textContent = "doubt gain  (more doubt ←   → less doubt)";
+document.getElementById("tbl").innerHTML =
+  "<tr><th>Doubt gain</th><th>Correct</th><th>Finished, wrong</th><th>Never finished</th><th>Mean tokens</th><th>Doubt lines per 1k tokens</th><th>Never finished, but had written the right answer</th></tr>" +
+  DATA.map(d => `<tr><td>×${d.gain} (${gname(d.gain)})</td><td>${d.correct}</td><td>${d.confident_wrong}</td><td>${d.spiral}</td><td>${d.mean_tokens.toLocaleString()}</td><td>${d.doubt_lines_per_1k}</td><td>${d.spiral_knew_answer} of ${d.spiral_checked}</td></tr>`).join("");
+</script>
+</body>
+</html>

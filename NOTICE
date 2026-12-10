@@ -1,0 +1,11 @@
+Third-party material in this repository
+
+edits/*.npz contain modified weight columns derived from Qwen3.5-0.8B
+(Qwen team, Alibaba Cloud), licensed under the Apache License 2.0:
+https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/LICENSE
+The modifications are described in README.md and build_edit.py.
+
+data/gsm8k/ contains the GSM8K dataset (OpenAI), licensed under the MIT License:
+https://github.com/openai/grade-school-math
+
+MinAtar (Young and Tian) is used as a dependency and is not redistributed here.

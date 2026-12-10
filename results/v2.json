@@ -1,0 +1,15 @@
+{
+  "policy": "weights_v2.npz",
+  "episodes": 1000,
+  "sticky": 0.1,
+  "max_steps": 10000,
+  "mean_return": 506.997,
+  "sem": 5.769408033763955,
+  "median_return": 586.5,
+  "min_return": 6.0,
+  "max_return": 692.0,
+  "mean_steps": 8412.984,
+  "frac_survived_to_cap": 0.704,
+  "total_env_steps": 8412984,
+  "wall_seconds": 8.7
+}

@@ -1,0 +1,15 @@
+{
+  "policy": "ppo_10M.npz",
+  "episodes": 1000,
+  "sticky": 0.1,
+  "max_steps": 10000,
+  "mean_return": 5.766,
+  "sem": 0.031051702178917794,
+  "median_return": 6.0,
+  "min_return": 0.0,
+  "max_return": 7.0,
+  "mean_steps": 67.756,
+  "frac_survived_to_cap": 0.0,
+  "total_env_steps": 67756,
+  "wall_seconds": 3.7
+}

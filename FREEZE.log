@@ -1,0 +1,5 @@
+v0 frozen 2026-12-09T22:40:31Z | env steps seen before freeze: 0 | net forward passes before freeze: 0 | weights_v0.npz params=14086 nonzero=1241 sha256=7ab152659780e5a5c5bfd6bea73a172fb76999d2aed911daa39957c4aa82db61
+v0 diagnostics: 2 eval batches (sticky 0.1, sticky 0) + 300-episode death trace seen after freeze
+v1 frozen 2026-12-09T22:45:02Z | feedback seen before freeze: v0 eval sticky 0.1 (2.75M env steps), v0 eval sticky 0 (10M env steps), v0 death trace 300 episodes | v1 forward passes before freeze: 0 | weights_v1.npz params=14086 nonzero=1290 sha256=9504942931c264d76215975cf017761c4820f59352125875c35cca5899933301
+v1 result seen: mean 31.2, 93.4% reach cap (scoreless orbit)
+v2 frozen 2026-12-09T22:45:55Z | feedback seen before freeze: everything above plus v1 eval (9.5M env steps) | v2 forward passes before freeze: 0 | weights_v2.npz params=14086 nonzero=1290 sha256=83255b2586cda5d0ed76d905836351a191c4f5396a8e1a1a62341674820dee8e
