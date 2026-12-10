@@ -4,7 +4,7 @@ Three small experiments in editing neural network weights by hand, run on one
 Apple M4 Pro laptop. Every result here comes from a protocol written and frozen
 before the test it reports. The freeze logs record the hashes.
 
-Video walkthrough: [I Turned an AI's Self-Doubt Up and Down](https://youtube.com/watch?v=hRE_PWlrx4E) (public December 16, 2026)
+Video walkthrough: [I Turned an AI's Self-Doubt Up and Down](https://youtube.com/watch?v=hRE_PWlrx4E) (public December 11, 2026)
 
 ## 1. Doubt dial (Qwen3.5-0.8B)
 
