@@ -32,7 +32,7 @@ self-doubt ("Wait," "Hmm," "Let me check") and scales it inside the weights.
 The ×-5 edit (`edits/final_v1.npz`) was chosen on GSM8K train problems and frozen
 before the held-out run (`FREEZE-qwen.log`). Against the original on the same
 100 problems: exact McNemar p = 7e-11. Adjacent settings: ×1 vs ×0 p = 0.09;
-×-5 vs ×-9 p = 0.70. Tokens per correct answer: 29,177 original, 5,788 at ×-5.
+×-5 vs ×-9 p = 0.70. Tokens per correct answer: 29,174 original, 5,788 at ×-5.
 In 63% of the original's stuck runs (50 of 79 checkable), the correct answer had
 already appeared (`qw_knewit.py`).
 
